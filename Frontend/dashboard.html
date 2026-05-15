@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard | ResumeBuild AI</title>
+  <link rel="stylesheet" href="style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body class="analyzer-page"> <!-- This ensures the dark deep blue background -->
+
+  <nav class="navbar">
+    <div class="logo">ResumeBuild<span>AI</span></div>
+    <div class="nav-right">
+      <a href="index.html" class="btn-outline">Logout</a>
+    </div>
+  </nav>
+
+  <main class="main-container">
+    <header class="hero-section">
+      <h1>Welcome to your <span class="highlight">Dashboard</span></h1>
+      <p class="subtitle">Select a tool to elevate your career today.</p>
+    </header>
+
+    <div class="dashboard-grid">
+      <!-- Tool 1: Analyzer -->
+      <div class="glass-card">
+        <div class="card-icon">🔍</div>
+        <h3>Resume Analyzer</h3>
+        <p>Upload your existing resume and let AI check for ATS compatibility and keywords.</p>
+        <button class="btn-primary" onclick="window.location.href='analyzer.html'">
+          Analyze Resume
+        </button>
+      </div>
+
+      <!-- Tool 2: Builder -->
+      <div class="glass-card">
+        <div class="card-icon">📝</div>
+        <h3>AI Resume Builder</h3>
+        <p>Create a professional resume from scratch with AI-powered content suggestions.</p>
+        <button class="btn-primary" onclick="window.location.href='builder.html'">
+          Build New Resume
+        </button>
+      </div>
+    </div>
+  </main>
+
+</body>
+</html>

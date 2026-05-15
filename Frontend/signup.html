@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Account | ResumeBuild AI</title>
+  <link rel="stylesheet" href="style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="logo">ResumeBuild<span>AI</span></div>
+    <div class="nav-right">
+      <a href="index.html" class="btn-outline">Sign In</a>
+    </div>
+  </nav>
+
+  <main class="main-container">
+    <div class="login-card">
+      <h2 id="card-title">Join the Future</h2>
+      <p class="subtitle" id="card-subtitle">Create your AI-powered career portal</p>
+      
+      <form id="signup-form">
+        <!-- Step 1: Registration Fields -->
+        <div id="registration-fields">
+          <div class="input-group">
+            <label>Full Name</label>
+            <input type="text" id="fullname" placeholder="John Doe" required>
+          </div>
+          <div class="input-group">
+            <label>Email Address</label>
+            <input type="email" id="signup-email" placeholder="name@example.com" required>
+          </div>
+          <div class="input-group">
+            <label>Create Password</label>
+            <input type="password" id="signup-password" placeholder="••••••••" required>
+          </div>
+        </div>
+
+        <!-- Step 2: OTP Field -->
+        <div id="otp-fields" class="hidden">
+          <div class="input-group">
+            <label>Verification Code</label>
+            <input type="text" id="verify-otp" placeholder="Enter 6-digit OTP" maxlength="6">
+          </div>
+        </div>
+
+        <button type="submit" id="signup-btn" class="btn-primary">Create Account</button>
+      </form>
+
+      <p class="footer-text">
+        Already have an account? <a href="index.html">Sign in here</a>
+      </p>
+    </div>
+  </main>
+
+  <script>
+    const signupForm = document.getElementById('signup-form');
+    const regFields = document.getElementById('registration-fields');
+    const otpFields = document.getElementById('otp-fields');
+    const signupBtn = document.getElementById('signup-btn');
+    const title = document.getElementById('card-title');
+    const subtitle = document.getElementById('card-subtitle');
+
+    let signupData = {};
+
+    signupForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      // --- STAGE 1: Send OTP for Registration ---
+      if (signupBtn.innerText === "Create Account") {
+        signupData = {
+          name: document.getElementById('fullname').value,
+          email: document.getElementById('signup-email').value,
+          password: document.getElementById('signup-password').value
+        };
+
+        signupBtn.innerText = "Sending Code...";
+        signupBtn.disabled = true;
+
+        try {
+          const res = await fetch('/api/auth/login', { 
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ 
+                email: signupData.email, 
+                isSignup: true  // Tell server to skip password check for new users
+            })
+          });
+
+          const data = await res.json();
+          if (data.success) {
+            regFields.classList.add('hidden');
+            otpFields.classList.remove('hidden');
+            title.innerText = "Verify Email";
+            subtitle.innerText = `Enter the code sent to ${signupData.email}`;
+            signupBtn.innerText = "Verify & Register";
+            signupBtn.disabled = false;
+          } else {
+            alert(data.message || "Error sending OTP");
+            signupBtn.innerText = "Create Account";
+            signupBtn.disabled = false;
+          }
+        } catch (err) {
+          alert("Server connection failed");
+          signupBtn.disabled = false;
+        }
+      } 
+      
+      // --- STAGE 2: Verify OTP and Save User ---
+      else if (signupBtn.innerText === "Verify & Register") {
+        const otpValue = document.getElementById('verify-otp').value;
+
+        // 1. First, verify if the OTP is correct
+        const verifyRes = await fetch('/api/auth/verify-otp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: signupData.email, otp: otpValue })
+        });
+
+        const verifyData = await verifyRes.json();
+
+        if (verifyData.success) {
+          // 2. OTP is valid! Now tell the server to add this user to the 'Guest List'
+          const saveRes = await fetch('/api/auth/signup', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(signupData)
+          });
+
+          const saveData = await saveRes.json();
+          if (saveData.success) {
+            alert("Registration Complete! Redirecting to Login...");
+            window.location.href = "index.html";
+          }
+        } else {
+          alert("Invalid OTP code. Please try again.");
+        }
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resume Analyzer | ResumeBuildAI</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <!-- LOAD PDF.JS ONCE (Version 3.4.120) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
+</head>
+
+<body class="analyzer-page">
+    <nav class="navbar">
+        <div class="logo">ResumeBuild<span>AI</span></div>
+        <a href="dashboard.html" class="btn-outline">Back to Dashboard</a>
+    </nav>
+
+    <main class="main-container">
+        <div class="hero-section">
+            <h1>Resume <span style="color: #22c55e;">Analyzer</span></h1>
+            <p class="subtitle">Upload your resume to get an instant ATS score and AI-powered improvement tips.</p>
+        </div>
+
+        <div class="upload-container">
+            <!-- Drop Zone -->
+            <div class="drop-zone" id="drop-zone">
+                <div class="upload-icon">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                </div>
+                <h3>Drag & Drop Resume</h3>
+                <p>Support for PDF files</p>
+                <input type="file" id="file-input" hidden accept=".pdf">
+                <button class="btn-primary" onclick="document.getElementById('file-input').click()">
+                    Browse Files
+                </button>
+            </div>
+            
+            <!-- Analysis Status (Hidden by default) -->
+            <div class="analysis-status" id="status" style="display: none; text-align: center;">
+                <div class="loader"></div>
+                <p id="status-text">AI is analyzing your resume...</p>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Set up PDF.js Worker (Matches version 3.4.120)
+        const pdfjsLib = window['pdfjs-dist/build/pdf'];
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.worker.min.js';
+
+        const fileInput = document.getElementById('file-input');
+        const dropZone = document.getElementById('drop-zone');
+        const statusDiv = document.getElementById('status');
+        const statusText = document.getElementById('status-text');
+
+        // --- 1. HANDLE DRAG & DROP VISUALS ---
+        ['dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, e => {
+                e.preventDefault();
+                if (eventName === 'dragover') dropZone.classList.add('drag-over');
+                else dropZone.classList.remove('drag-over');
+            });
+        });
+
+        dropZone.addEventListener('drop', e => {
+            const file = e.dataTransfer.files[0];
+            if (file) handleFileUpload(file);
+        });
+
+        // --- 2. HANDLE FILE SELECTION ---
+        fileInput.addEventListener('change', function() {
+            if (this.files && this.files[0]) {
+                handleFileUpload(this.files[0]);
+            }
+        });
+
+        // --- 3. EXTRACT TEXT FROM PDF ---
+        async function handleFileUpload(file) {
+            if (file.type !== "application/pdf") {
+                alert("Please upload a PDF file.");
+                return;
+            }
+
+            dropZone.style.display = 'none';
+            statusDiv.style.display = 'block';
+
+            const reader = new FileReader();
+            reader.onload = async function() {
+                try {
+                    const typedarray = new Uint8Array(this.result);
+                    const pdf = await pdfjsLib.getDocument(typedarray).promise;
+                    let extractedText = "";
+
+                    for (let i = 1; i <= pdf.numPages; i++) {
+                        const page = await pdf.getPage(i);
+                        const textContent = await page.getTextContent();
+                        extractedText += textContent.items.map(item => item.str).join(" ") + "\n";
+                    }
+
+                    console.log("Extraction successful!");
+                    processAnalysis(extractedText);
+
+                } catch (error) {
+                    console.error("PDF.js Error:", error);
+                    alert("Error reading PDF. Please refresh and try again.");
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // --- 4. SEND TO BACKEND (SERVER.JS) ---
+        async function processAnalysis(text) {
+            statusText.innerText = "Connecting to AI server...";
+            try {
+                const response = await fetch('http://localhost:3000/analyze', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ resumeText: text })
+                });
+
+                const data = await response.json();
+                
+                statusDiv.innerHTML = `
+                    <div style="background: rgba(34, 197, 94, 0.1); padding: 30px; border-radius: 20px; border: 1px solid #22c55e;">
+                        <h2 style="color: #22c55e; margin-bottom: 10px;">Analysis Complete</h2>
+                        <div style="font-size: 3rem; font-weight: bold; margin: 15px 0;">${data.score}/100</div>
+                        <p style="color: #cbd5e1; line-height: 1.6;">${data.feedback}</p>
+                        <button class="btn-primary" onclick="location.reload()" style="margin-top:25px; width: auto; padding: 10px 25px;">
+                            Upload Another
+                        </button>
+                    </div>
+                `;
+            } catch (error) {
+                console.error("Fetch Error:", error);
+                alert("Server is not responding. Did you start server.js with 'node backend/server.js'?");
+                location.reload();
+            }
+        }
+    </script>
+</body>
+</html>

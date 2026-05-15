@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resume Builder | ResumeBuild AI</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        :root {
+            --bg-dark: #050505;
+            --nav-bg: #000000;
+            --accent-green: #10b981;
+            --card-bg: rgba(255, 255, 255, 0.03);
+            --border-color: rgba(255, 255, 255, 0.1);
+            --text-gray: #94a3b8;
+        }
+
+        body { background-color: var(--bg-dark); color: white; margin: 0; font-family: 'Inter', sans-serif; }
+
+        /* NAVIGATION */
+        .navbar {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 15px 60px; background: var(--nav-bg); border-bottom: 1px solid #222;
+            position: sticky; top: 0; z-index: 1000;
+        }
+        .logo { font-size: 22px; font-weight: 700; letter-spacing: -1px; }
+        .logo span { color: var(--accent-green); }
+        .btn-outline { text-decoration: none; color: white; padding: 8px 18px; border: 1px solid #333; border-radius: 8px; font-size: 14px; }
+
+        /* BUILDER LAYOUT */
+        .builder-grid { max-width: 900px; margin: 0 auto; padding: 40px 20px; }
+        .glass-card { background: var(--card-bg); border: 1px solid var(--border-color); padding: 25px; border-radius: 16px; margin-bottom: 20px; }
+        h3 { margin-top: 0; font-size: 18px; color: var(--accent-green); border-bottom: 1px solid #222; padding-bottom: 10px; margin-bottom: 20px; }
+        
+        .input-row { display: flex; gap: 20px; margin-bottom: 15px; }
+        .input-group { flex: 1; display: flex; flex-direction: column; }
+        label { font-size: 12px; color: var(--text-gray); font-weight: 600; margin-bottom: 6px; text-transform: uppercase; }
+
+        input, textarea {
+            background: #111; border: 1px solid #333; color: white; padding: 12px;
+            border-radius: 8px; font-size: 14px; outline: none; transition: 0.3s;
+        }
+        input:focus, textarea:focus { border-color: var(--accent-green); }
+
+        .btn-pdf {
+            background: var(--accent-green); color: white; border: none; padding: 20px;
+            border-radius: 12px; cursor: pointer; font-weight: 700; font-size: 18px;
+            width: 100%; margin-top: 10px; box-shadow: 0 10px 20px rgba(16, 185, 129, 0.2);
+        }
+
+        /* PDF GHOST ENGINE (HIDDEN) */
+        #preview-container { position: absolute; left: -10000px; top: 0; width: 210mm; display: block !important; }
+        #resume-paper {
+            background: white !important; color: black !important; padding: 15mm;
+            width: 210mm; min-height: 297mm; box-sizing: border-box; font-family: 'Times New Roman', serif;
+        }
+        .p-header { text-align: center; border-bottom: 2px solid #333; padding-bottom: 8px; margin-bottom: 12px; }
+        .p-name { font-size: 26px; font-weight: bold; text-transform: uppercase; margin: 0; }
+        .p-contact { font-size: 10px; margin-top: 4px; color: #444; }
+        .p-section-title { font-weight: bold; font-size: 12px; text-transform: uppercase; border-bottom: 1px solid #444; margin-top: 14px; margin-bottom: 4px; color: #222; }
+        .p-content { font-size: 10.5px; line-height: 1.5; white-space: pre-line; color: #333; }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="logo">ResumeBuild<span>AI</span></div>
+        <a href="dashboard.html" class="btn-outline">Back to Dashboard</a>
+    </nav>
+
+    <main class="builder-grid">
+        <!-- 1. PERSONAL INFO -->
+        <div class="glass-card">
+            <h3>👤 Personal Information</h3>
+            <div class="input-row">
+                <div class="input-group"><label>Full Name</label><input type="text" id="fullName" placeholder="John Doe" oninput="updatePreview()"></div>
+                <div class="input-group"><label>Job Title</label><input type="text" id="jobTitle" placeholder="Software Engineer" oninput="updatePreview()"></div>
+            </div>
+            <div class="input-row">
+                <div class="input-group"><label>Email</label><input type="email" id="userEmail" oninput="updatePreview()"></div>
+                <div class="input-group"><label>Phone</label><input type="text" id="userPhone" oninput="updatePreview()"></div>
+                <div class="input-group"><label>Location</label><input type="text" id="location" oninput="updatePreview()"></div>
+            </div>
+        </div>
+
+        <!-- 2. SUMMARY -->
+        <div class="glass-card">
+            <h3>📝 Professional Summary</h3>
+            <textarea id="summaryInput" rows="3" placeholder="Briefly explain your professional background..." oninput="updatePreview()"></textarea>
+        </div>
+
+        <!-- 3. SKILLS -->
+        <div class="glass-card">
+            <h3>🛠️ Technical Skills</h3>
+            <textarea id="skillsInput" rows="3" placeholder="Languages, Frameworks, Tools..." oninput="updatePreview()"></textarea>
+        </div>
+
+        <!-- 4. EXPERIENCE -->
+        <div class="glass-card">
+            <h3>💼 Work Experience</h3>
+            <textarea id="expInput" rows="5" placeholder="Company | Role | Dates&#10;- Key achievement 1&#10;- Key achievement 2" oninput="updatePreview()"></textarea>
+        </div>
+
+        <!-- 5. STUDY/EDUCATION -->
+        <div class="glass-card">
+            <h3>🎓 Education (Study)</h3>
+            <textarea id="eduInput" rows="3" placeholder="Degree | University | Graduation Year" oninput="updatePreview()"></textarea>
+        </div>
+
+        <!-- 6. CERTIFICATIONS -->
+        <div class="glass-card">
+            <h3>📜 Certifications</h3>
+            <textarea id="certInput" rows="3" placeholder="AWS, Google Cloud, PMP..." oninput="updatePreview()"></textarea>
+        </div>
+
+        <!-- 7. ACHIEVEMENTS -->
+        <div class="glass-card">
+            <h3>🏆 Achievements</h3>
+            <textarea id="achieveInput" rows="3" placeholder="Honors, Awards, Milestones..." oninput="updatePreview()"></textarea>
+        </div>
+
+        <button class="btn-pdf" onclick="downloadPDF()">📥 Download Professional Resume</button>
+
+        <!-- THE HIDDEN A4 ENGINE -->
+        <div id="preview-container">
+            <div id="resume-paper">
+                <div class="p-header">
+                    <div class="p-name" id="p-name">YOUR NAME</div>
+                    <div id="p-job" style="font-weight: bold; font-size: 14px;">Professional Title</div>
+                    <div class="p-contact" id="p-contact">Email | Phone | Location</div>
+                </div>
+                
+                <div class="p-section-title">Professional Summary</div>
+                <div class="p-content" id="p-summary"></div>
+
+                <div class="p-section-title">Technical Skills</div>
+                <div class="p-content" id="p-skills"></div>
+
+                <div class="p-section-title">Experience</div>
+                <div class="p-content" id="p-exp"></div>
+
+                <div class="p-section-title">Education</div>
+                <div class="p-content" id="p-edu"></div>
+
+                <div class="p-section-title">Certifications</div>
+                <div class="p-content" id="p-cert"></div>
+
+                <div class="p-section-title">Achievements</div>
+                <div class="p-content" id="p-achieve"></div>
+            </div>
+        </div>
+    </main>
+
+    <script src="builder.js"></script>
+</body>
+</html>

@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ResumeBuild AI | Modern Portal</title>
+  <link rel="stylesheet" href="style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* Quick fix for the transition smoothness */
+    #otp-fields, #reset-fields { transition: all 0.3s ease; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="logo">ResumeBuild<span>AI</span></div>
+    <div class="nav-right">
+      <a href="signup.html" class="btn-outline">Create Account</a>
+    </div>
+  </nav>
+
+  <main class="main-container">
+    <header class="hero-section">
+      <h1>Elevate Your Career with <span class="highlight">AI</span></h1>
+      <p>The smartest way to build, analyze, and optimize your resume in seconds.</p>
+    </header>
+
+    <div class="login-card">
+      <h2 id="card-title">Welcome Back</h2>
+      <p class="subtitle" id="card-subtitle">Please enter your details</p>
+      
+      <form id="auth-form">
+        <!-- PHASE 1: Login / Email Identification -->
+        <div id="login-fields">
+          <div class="input-group">
+            <label>Username/Email</label>
+            <input type="email" id="email" placeholder="e.g. resume@gmail.com" required>
+          </div>
+          
+          <div class="input-group" id="pass-group"> 
+            <label>Password</label>
+            <input type="password" id="password" placeholder="••••••••" required>
+          </div>
+
+          <div style="text-align: right; margin-bottom: 15px;" id="forgot-container">
+            <a href="#" id="forgot-link" style="color: #22c55e; font-size: 0.85rem; text-decoration: none; font-weight: 600;">Forgot Password?</a>
+          </div>
+        </div>
+
+        <!-- PHASE 2: OTP Verification -->
+        <div id="otp-fields" class="hidden">
+          <div class="input-group">
+            <label>One-Time Password</label>
+            <input type="text" id="otp" placeholder="Enter 6-digit code" maxlength="6">
+          </div>
+        </div>
+
+        <!-- PHASE 3: New Password Entry -->
+        <div id="reset-fields" class="hidden">
+          <div class="input-group">
+            <label>New Password</label>
+            <input type="password" id="new-password" placeholder="••••••••">
+          </div>
+          <div class="input-group">
+            <label>Confirm New Password</label>
+            <input type="password" id="confirm-password" placeholder="••••••••">
+          </div>
+        </div>
+
+        <button type="submit" id="submit-btn" class="btn-primary">Sign In</button>
+      </form>
+
+      <p class="footer-text" id="footer-redirect">
+        New here? <a href="signup.html">Create an account</a>
+      </p>
+    </div>
+  </main>
+
+  <script>
+    const authForm = document.getElementById('auth-form');
+    const loginFields = document.getElementById('login-fields');
+    const passGroup = document.getElementById('pass-group');
+    const otpFields = document.getElementById('otp-fields');
+    const resetFields = document.getElementById('reset-fields');
+    const submitBtn = document.getElementById('submit-btn');
+    const cardTitle = document.getElementById('card-title');
+    const cardSubtitle = document.getElementById('card-subtitle');
+    const forgotLink = document.getElementById('forgot-link');
+    const forgotContainer = document.getElementById('forgot-container');
+
+    let userEmail = "";
+    let isResetMode = false;
+
+    // Switch to Forgot Password Mode
+    forgotLink.addEventListener('click', (e) => {
+      e.preventDefault();
+      isResetMode = true;
+      cardTitle.innerText = "Recover Account";
+      cardSubtitle.innerText = "Enter your email to receive a reset code";
+      passGroup.classList.add('hidden'); // Hide password field
+      forgotContainer.classList.add('hidden');
+      submitBtn.innerText = "Send Reset OTP";
+      // Remove required attribute from hidden password to avoid browser validation errors
+      document.getElementById('password').required = false;
+    });
+
+    authForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      // --- LOGIC 1: Request OTP (For both Login and Reset) ---
+      if (submitBtn.innerText === "Sign In" || submitBtn.innerText === "Send Reset OTP") {
+        userEmail = document.getElementById('email').value;
+        const password = document.getElementById('password').value;
+
+        submitBtn.innerText = "Sending Code...";
+        submitBtn.disabled = true;
+
+        try {
+          const res = await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: userEmail, password: password })
+          });
+          const data = await res.json();
+
+          if (data.success) {
+            loginFields.classList.add('hidden');
+            otpFields.classList.remove('hidden');
+            cardTitle.innerText = "Verify OTP";
+            cardSubtitle.innerText = `We sent a code to ${userEmail}`;
+            submitBtn.innerText = "Verify Code";
+            submitBtn.disabled = false;
+          } else {
+            alert(data.message || "Request failed");
+            submitBtn.innerText = isResetMode ? "Send Reset OTP" : "Sign In";
+            submitBtn.disabled = false;
+          }
+        } catch (err) {
+          alert("Connection error");
+          submitBtn.disabled = false;
+        }
+      } 
+
+      // --- LOGIC 2: Verify the Code ---
+      else if (submitBtn.innerText === "Verify Code") {
+        const otpValue = document.getElementById('otp').value;
+
+        try {
+          const res = await fetch('/api/auth/verify-otp', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: userEmail, otp: otpValue })
+          });
+          const data = await res.json();
+
+          if (data.success) {
+            if (isResetMode) {
+              otpFields.classList.add('hidden');
+              resetFields.classList.remove('hidden');
+              cardTitle.innerText = "New Password";
+              cardSubtitle.innerText = "Set your new secure password";
+              submitBtn.innerText = "Update & Login";
+            } else {
+              window.location.href = "dashboard.html";
+            }
+          } else {
+            alert("Invalid OTP code");
+          }
+        } catch (err) {
+          alert("Verification error");
+        }
+      }
+
+      // --- LOGIC 3: Final Password Update ---
+      else if (submitBtn.innerText === "Update & Login") {
+        const nPass = document.getElementById('new-password').value;
+        const cPass = document.getElementById('confirm-password').value;
+
+        if (nPass !== cPass) return alert("Passwords do not match!");
+        if (nPass.length < 6) return alert("Password must be at least 6 characters");
+
+        try {
+          const res = await fetch('/api/auth/reset-password', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: userEmail, password: nPass })
+          });
+          const data = await res.json();
+
+          if (data.success) {
+            alert("Success! Password updated.");
+            window.location.href = "dashboard.html";
+          } else {
+            alert("Update failed");
+          }
+        } catch (err) {
+          alert("Error updating password");
+        }
+      }
+    });
+  </script>
+</body>
+</html>
